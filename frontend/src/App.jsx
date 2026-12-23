@@ -1,4 +1,4 @@
-import { BrowserRouter, Link, Route, Routes } from 'react-router';
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router';
 import { AuthProvider, useAuth } from './auth.jsx';
 import Alerts from './components/Alerts.jsx';
 import AskMatch from './components/AskMatch.jsx';
@@ -15,7 +15,7 @@ import LiveMatch from './pages/LiveMatch.jsx';
 function Header() {
   const { session, save } = useAuth();
   return (
-    <header className="sticky top-0 z-10 border-b border-emerald-800 bg-emerald-950/90 backdrop-blur">
+    <header className="sticky top-0 z-30 h-20 border-b border-emerald-800 bg-emerald-950/90 backdrop-blur">
       <div className="flex flex-wrap items-center justify-between gap-3 p-4">
         <Link to="/" className="font-score text-3xl">🏏 Krikbuzz Live</Link>
         {session ? (
@@ -33,27 +33,24 @@ function Header() {
 
 const Page = ({ children }) => <section className="panel mx-auto max-w-xl space-y-4">{children}</section>;
 
+// Only Home is open. Every other page needs a login.
+function Private({ children }) {
+  return useAuth().session ? children : <Navigate to="/login" replace />;
+}
+
 function Pages() {
-  const { session } = useAuth();
   const { state, chat } = useLive();
   const seq = state?.seq;
 
   return (
     <Routes>
       <Route path="/" element={<Home />} />
-      <Route path="/live" element={<LiveMatch />} />
-      <Route path="/predictions" element={<Page><Predictions seq={seq} /></Page>} />
-      <Route path="/leaderboard" element={<Page><Leaderboard seq={seq} /></Page>} />
-      <Route path="/chat" element={<Page><Chat messages={chat} /></Page>} />
-      <Route
-        path="/ask"
-        element={
-          <Page>
-            {session ? <AskMatch /> : <p><Link to="/login" className="underline">Log in</Link> to ask about the match.</p>}
-          </Page>
-        }
-      />
-      <Route path="/admin" element={<Admin />} />
+      <Route path="/live" element={<Private><LiveMatch /></Private>} />
+      <Route path="/predictions" element={<Private><Page><Predictions seq={seq} /></Page></Private>} />
+      <Route path="/leaderboard" element={<Private><Page><Leaderboard seq={seq} /></Page></Private>} />
+      <Route path="/chat" element={<Private><Page><Chat messages={chat} /></Page></Private>} />
+      <Route path="/ask" element={<Private><Page><AskMatch /></Page></Private>} />
+      <Route path="/admin" element={<Private><Admin /></Private>} />
       {/* The key gives each screen a fresh form. */}
       <Route path="/login" element={<AuthPage key="login" mode="login" />} />
       <Route path="/signup" element={<AuthPage key="signup" mode="signup" />} />
@@ -71,7 +68,7 @@ export default function App() {
             <Header />
             <Nav />
             <Alerts />
-            <main className="p-4 pb-24 md:pb-6">
+            <main className="p-4 pb-24 md:ml-60 md:p-6">
               <Pages />
             </main>
           </div>

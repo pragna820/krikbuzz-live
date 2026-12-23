@@ -1,10 +1,18 @@
-import { Bot, Target } from 'lucide-react';
+import { Bot, MessageCircle, Radio, Target, Trophy } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../auth.jsx';
 import Scoreboard, { Ball } from '../components/Scoreboard.jsx';
 import { API } from '../config.js';
 import { useLive } from '../live.jsx';
+
+const TILES = [
+  ['/live', 'Live', Radio, 'bg-red-500'],
+  ['/predictions', 'Predict', Target, 'bg-amber-500'],
+  ['/leaderboard', 'Ranks', Trophy, 'bg-emerald-600'],
+  ['/chat', 'Chat', MessageCircle, 'bg-sky-600'],
+  ['/ask', 'Ask AI', Bot, 'bg-fuchsia-600'],
+];
 
 const Card = ({ title, to, more, children }) => (
   <div className="panel space-y-3">
@@ -43,19 +51,18 @@ export default function Home() {
   return (
     <section className="mx-auto max-w-6xl space-y-4">
       <h1 className="font-score text-4xl">{session ? `Welcome, ${session.user.name}` : 'Feel every ball'}</h1>
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <div className="space-y-4">
-          <Scoreboard state={state} connected={connected} />
-          <div className="grid grid-cols-2 gap-3">
-            <Link to="/predictions" className="flex items-center justify-center gap-2 rounded-xl bg-amber-400 p-4 font-bold text-emerald-950">
-              <Target aria-hidden="true" /> Predict next over
-            </Link>
-            <Link to="/ask" className="flex items-center justify-center gap-2 rounded-xl border border-amber-400 p-4 font-bold text-amber-300">
-              <Bot aria-hidden="true" /> Ask the match
-            </Link>
-          </div>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+      {/* Round shortcuts, like a phone app. */}
+      <div className="grid grid-cols-5 gap-2">
+        {TILES.map(([to, name, Icon, tint]) => (
+          <Link key={to} to={to} className="flex flex-col items-center gap-2 rounded-2xl py-2 text-sm font-semibold hover:bg-emerald-900">
+            <span className={`flex h-14 w-14 items-center justify-center rounded-2xl ${tint}`}><Icon aria-hidden="true" /></span>
+            {name}
+          </Link>
+        ))}
+      </div>
+      <div className="grid items-start gap-4 xl:grid-cols-[3fr_2fr]">
+        <Scoreboard state={state} connected={connected} />
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
           <Card title="Highlights" to="/live" more="Scorecard">
             <dl className="grid grid-cols-3 text-center">
               {totals.map(([name, value]) => (
