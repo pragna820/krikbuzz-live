@@ -1,0 +1,129 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  FAN
+  ADMIN
+}
+
+enum Bucket {
+  LOW    // 0-5 runs
+  MEDIUM // 6-10 runs
+  HIGH   // 11+ runs
+}
+
+model User {
+  id           String        @id @default(cuid())
+  name         String
+  email        String        @unique
+  passwordHash String
+  role         Role          @default(FAN)
+  createdAt    DateTime      @default(now())
+  predictions  Prediction[]
+  scores       Score[]
+  messages     ChatMessage[]
+}
+
+model Match {
+  id        String        @id // the demo match uses "demo"
+  teamA     String
+  teamB     String
+  status    String        @default("LIVE")
+  lastSeq   Int           @default(0) // highest ball number used so far
+  createdAt DateTime      @default(now())
+  innings   Innings[]
+  balls     Ball[]
+  scores    Score[]
+  messages  ChatMessage[]
+}
+
+model Innings {
+  id          String       @id @default(cuid())
+  matchId     String
+  match       Match        @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  cycle       Int          @default(1) // goes up each time the demo restarts
+  number      Int // 1 or 2
+  battingTeam String
+  runs        Int          @default(0)
+  wickets     Int          @default(0)
+  legalBalls  Int          @default(0) // overs are calculated from this
+  balls       Ball[]
+  predictions Prediction[]
+
+  @@unique([matchId, cycle, number])
+}
+
+model Ball {
+  id         String      @id @default(cuid())
+  matchId    String
+  match      Match       @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  inningsId  String
+  innings    Innings     @relation(fields: [inningsId], references: [id], onDelete: Cascade)
+  seq        Int
+  over       Int
+  ballInOver Int
+  batter     String
+  bowler     String
+  batterRuns Int         @default(0)
+  extraRuns  Int         @default(0)
+  extraType  String? // "wide" or "noball"
+  isWicket   Boolean     @default(false)
+  createdAt  DateTime    @default(now())
+  commentary Commentary?
+
+  @@unique([matchId, seq])
+  @@index([inningsId, over])
+}
+
+model Commentary {
+  id        String   @id @default(cuid())
+  ballId    String   @unique
+  ball      Ball     @relation(fields: [ballId], references: [id], onDelete: Cascade)
+  text      String
+  createdAt DateTime @default(now())
+}
+
+model Prediction {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  inningsId String
+  innings   Innings  @relation(fields: [inningsId], references: [id], onDelete: Cascade)
+  over      Int
+  bucket    Bucket
+  points    Int? // empty until the over finishes
+  createdAt DateTime @default(now())
+
+  @@unique([userId, inningsId, over]) // one prediction per fan per over
+  @@index([inningsId, over])
+}
+
+model Score {
+  userId  String
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  matchId String
+  match   Match  @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  points  Int    @default(0)
+  correct Int    @default(0)
+
+  @@id([userId, matchId])
+  @@index([matchId, points])
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  matchId   String
+  match     Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([matchId, createdAt])
+}

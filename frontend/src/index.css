@@ -1,0 +1,28 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@700;800&display=swap');
+@import "tailwindcss";
+
+/* Night-match colours. The existing "emerald" classes now use these navy shades. */
+@theme {
+  --font-sans: 'Barlow', system-ui, sans-serif;
+  --font-score: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --color-emerald-950: #081a33;
+  --color-emerald-900: #10294a;
+  --color-emerald-800: #1d3d66;
+  --color-emerald-700: #2c5585;
+  --color-emerald-300: #8fc3f5;
+  --color-emerald-200: #c6ddf5;
+}
+
+/* Floodlights at the top, a pitch-green glow at the bottom. */
+:root { color-scheme: dark; }
+
+.stadium {
+  background:
+    radial-gradient(60rem 24rem at 50% -6rem, #2a5b96 0, transparent 70%),
+    radial-gradient(70rem 30rem at 50% 115%, #12603f 0, transparent 70%),
+    var(--color-emerald-950);
+  background-attachment: fixed;
+}
+
+.panel { background: var(--color-emerald-900); border: 1px solid var(--color-emerald-800); border-radius: 1rem; padding: 1.25rem; }
+.panel > div { border: 0; padding-top: 0; }
