@@ -17,7 +17,7 @@ export function ballLine(b) {
 }
 
 // Stores one line for every ball. The free AI limit is small, so AI writes only
-// wickets, fours and sixes, while someone is watching, at most once a minute.
+// wickets, fours and sixes, while someone is watching, at most once in ten minutes.
 export function createCommentator(db, live, { ask = askAI, now = Date.now } = {}) {
   let last = -Infinity;
   let day = '';
@@ -27,8 +27,8 @@ export function createCommentator(db, live, { ask = askAI, now = Date.now } = {}
     const special = ball.isWicket || ball.batterRuns >= 4;
     const today = new Date(now()).toISOString().slice(0, 10);
     if (today !== day) [day, count] = [today, 0];
-    // At most 40 a day, so the free AI quota is left for chat moderation.
-    if (special && count < 40 && live.viewers(ball.matchId) && now() - last >= 60000) {
+    // At most 10 a day, so the free AI quota is left for chat moderation.
+    if (special && count < 10 && live.viewers(ball.matchId) && now() - last >= 600000) {
       last = now();
       count += 1;
       text = await ask({

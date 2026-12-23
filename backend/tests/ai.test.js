@@ -24,7 +24,7 @@ test('every ball gets a line, AI is used sparingly', async () => {
   await comment(six);
   await comment(six); // too soon for AI
   await comment({ ...six, batterRuns: 1 });
-  time = 60000;
+  time = 600000;
   await comment(six);
   assert.deepEqual(lines, ['AI line', 'B to A: SIX!', 'B to A: 1 run.', 'AI line']);
 });
