@@ -31,7 +31,16 @@ export async function matchState(db, matchId) {
     else result = `${bowlingTeam} won by ${target - 1 - current.runs} runs`;
   }
 
+  // Runs and wickets in each over, for the graph.
+  const overs = [];
+  for (const b of balls) {
+    const o = (overs[b.over - 1] ??= { over: b.over, runs: 0, wickets: 0 });
+    o.runs += b.batterRuns + b.extraRuns;
+    if (b.isWicket) o.wickets += 1;
+  }
+
   return {
+    overs: overs.filter(Boolean),
     type: 'state',
     seq: match.lastSeq,
     innings: { ...current, overs: oversText(current.legalBalls), runRate: runRate(current.runs, current.legalBalls) },

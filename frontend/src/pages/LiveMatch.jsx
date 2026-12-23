@@ -1,5 +1,6 @@
 import Scoreboard, { Ball } from '../components/Scoreboard.jsx';
 import Scorecard from '../components/Scorecard.jsx';
+import OverGraph from '../components/OverGraph.jsx';
 import { useLive } from '../live.jsx';
 
 export default function LiveMatch() {
@@ -12,6 +13,7 @@ export default function LiveMatch() {
     <section className="mx-auto grid max-w-6xl items-start gap-4 lg:grid-cols-2">
       <div className="min-w-0 space-y-4">
       <Scoreboard state={state} connected={connected} />
+      <OverGraph overs={state.overs} />
       <ul className="flex flex-wrap justify-center gap-3 text-sm text-emerald-200">
         <li>🟡 Four</li><li>🟣 Six</li><li>🔴 W: wicket</li><li>🔵 Wd: wide, Nb: no ball, B: bye, Lb: leg bye</li>
       </ul>
