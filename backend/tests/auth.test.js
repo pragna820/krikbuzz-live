@@ -60,3 +60,16 @@ test('admin authorization', async (t) => {
   assert.equal((await get('FAN')).status, 403);
   assert.equal((await get('ADMIN')).status, 200);
 });
+
+test('five wrong passwords lock the login for a while', async (t) => {
+  const { server, url } = await start(createApp(db));
+  t.after(() => server.close());
+  const fan = { name: 'Ravi', email: 'ravi@example.com', password: 'password123' };
+  await post(`${url}/api/auth/signup`, fan);
+  const login = async (password) => (await post(`${url}/api/auth/login`, { ...fan, password })).status;
+
+  for (let i = 0; i < 4; i++) assert.equal(await login('wrong'), 401);
+  assert.equal(await login(fan.password), 200); // success clears the count
+  for (let i = 0; i < 5; i++) assert.equal(await login('wrong'), 401);
+  assert.equal(await login(fan.password), 429);
+});

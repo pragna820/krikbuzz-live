@@ -12,6 +12,9 @@ function session({ id, name, email, role }) {
 
 export default function authRoutes(db) {
   const router = Router();
+  // email -> times of recent tries. Kept in memory, so a restart clears it.
+  const tries = new Map();
+  const WINDOW = 15 * 60 * 1000;
 
   router.post('/signup', async (req, res) => {
     const body = req.body ?? {};
@@ -41,9 +44,16 @@ export default function authRoutes(db) {
     const email = text(body.email).toLowerCase();
     const password = typeof body.password === 'string' ? body.password : '';
 
+    // Five wrong passwords for one email lock it for 15 minutes.
+    // The try is counted before the check, so many requests at once cannot slip past.
+    const recent = (tries.get(email) ?? []).filter((time) => Date.now() - time < WINDOW);
+    if (recent.length >= 5) return res.status(429).json({ error: 'Too many tries. Wait 15 minutes and try again.' });
+    if (email) tries.set(email, [...recent, Date.now()]);
+
     const user = email ? await db.user.findUnique({ where: { email } }) : null;
     const ok = user && (await bcrypt.compare(password, user.passwordHash));
     if (!ok) return res.status(401).json({ error: 'Wrong email or password' });
+    tries.delete(email); // a correct password starts the count again
     res.json(session(user));
   });
 
