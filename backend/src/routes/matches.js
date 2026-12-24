@@ -29,12 +29,23 @@ export default function matchRoutes(db, simulator) {
   router.get('/:id/balls', async (req, res) => {
     const since = Number(req.query.since ?? 0);
     if (!Number.isInteger(since) || since < 0) return res.status(400).json({ error: 'since must be 0 or more' });
-    const balls = await db.ball.findMany({
-      where: { matchId: req.params.id, seq: { gt: since } },
-      orderBy: { seq: 'asc' },
-      take: 500,
-    });
-    res.json({ balls: balls.map((ball) => ({ type: 'ball', ...ball })) });
+    // Every ball after "since", read and sent 1000 at a time so a long match does not fill the memory.
+    const read = (after) =>
+      db.ball.findMany({ where: { matchId: req.params.id, seq: { gt: after } }, orderBy: { seq: 'asc' }, take: 1000 });
+    let page = await read(since);
+    res.type('json').write('{"balls":[');
+    try {
+      let comma = '';
+      while (page.length && !res.destroyed) {
+        res.write(comma + page.map((ball) => JSON.stringify({ type: 'ball', ...ball })).join(','));
+        comma = ',';
+        page = page.length === 1000 ? await read(page.at(-1).seq) : [];
+      }
+      res.end(']}');
+    } catch (error) {
+      console.error(error);
+      res.destroy(); // a cut connection, so a half list is never taken as complete
+    }
   });
 
   router.get('/:id/simulate', requireAuth, requireRole('ADMIN'), (req, res) => {

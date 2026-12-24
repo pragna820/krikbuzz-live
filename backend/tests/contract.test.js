@@ -31,3 +31,14 @@ test('health, balls and predictions follow the API contract', async (t) => {
   assert.equal((await predict({ innings: 2, over: 5, bucket: '6-10' })).status, 409);
   assert.equal((await predict({ innings: 1, over: 5, bucket: 'MEDIUM' })).status, 400);
 });
+
+test('balls returns every ball after since, however many', async (t) => {
+  const all = Array.from({ length: 2300 }, (_, i) => ({ seq: i + 1 }));
+  const db = { ball: { findMany: async ({ where, take }) => all.filter((b) => b.seq > where.seq.gt).slice(0, take) } };
+  const server = createApp(db).listen(0);
+  t.after(() => server.close());
+  const reply = await fetch(`http://localhost:${server.address().port}/api/matches/demo/balls?since=100`);
+  const { balls } = await reply.json();
+  assert.equal(balls.length, 2200);
+  assert.deepEqual([balls[0].seq, balls.at(-1).seq], [101, 2300]);
+});
