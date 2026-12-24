@@ -14,6 +14,13 @@ export default function LiveMatch() {
       <div className="min-w-0 space-y-4">
       <Scoreboard state={state} connected={connected} />
       <OverGraph overs={state.overs} />
+      {state.summary && (
+        <div className="panel">
+          <h2 className="text-lg font-bold">Innings summary: {state.summary.team} {state.summary.score}</h2>
+          {state.summary.text && <p className="my-2">{state.summary.text} <span className="text-xs text-emerald-300">(written by AI)</span></p>}
+          <ul className="list-disc pl-5">{state.summary.highlights.map((h) => <li key={h}>{h}</li>)}</ul>
+        </div>
+      )}
       <ul className="flex flex-wrap justify-center gap-3 text-sm text-emerald-200">
         <li>🟡 Four</li><li>🟣 Six</li><li>🔴 W: wicket</li><li>🔵 Wd: wide, Nb: no ball, B: bye, Lb: leg bye</li>
       </ul>

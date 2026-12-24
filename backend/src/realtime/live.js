@@ -1,8 +1,11 @@
 import { WebSocketServer } from 'ws';
 import { ballLine } from '../services/commentary.js';
 import { scorecard } from '../services/scorecard.js';
+import { createSummariser } from '../services/summary.js';
 import { TEAMS } from '../simulator/simulator.js';
 import { atCrease, isInningsOver, oversText, runRate } from '../services/scoring.js';
+
+const summarise = createSummariser();
 
 // Everything the live page needs, read from the database.
 export async function matchState(db, matchId) {
@@ -39,7 +42,19 @@ export async function matchState(db, matchId) {
     if (b.isWicket) o.wickets += 1;
   }
 
+  // The latest finished innings: this one if the match is over, else the one before it.
+  let summary = null;
+  try {
+    const done = result ? current : (await db.innings.findMany({
+      where: { matchId }, orderBy: [{ cycle: 'desc' }, { number: 'desc' }], take: 2,
+    }))[1];
+    if (done) summary = await summarise(db, done);
+  } catch (error) {
+    console.error('Summary failed:', error.message); // the score still goes out
+  }
+
   return {
+    summary,
     overs: overs.filter(Boolean),
     type: 'state',
     seq: match.lastSeq,
