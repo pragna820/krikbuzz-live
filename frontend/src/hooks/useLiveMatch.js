@@ -52,7 +52,6 @@ export default function useLiveMatch(matchId) {
       },
       (ball) => {
         lastSeq = Math.max(lastSeq ?? 0, ball.seq);
-        show(ball.state);
       }
     );
 
@@ -67,6 +66,7 @@ export default function useLiveMatch(matchId) {
           setChat((old) => merge(rows, old.filter((m) => m.createdAt > newest)));
         }),
       (message) => {
+        if (message.type === 'state') show(message);
         if (message.type === 'chat') setChat((old) => merge(old, [message]));
         if (message.type === 'chat-delete') setChat((old) => old.filter((m) => m.id !== message.id));
       }

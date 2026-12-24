@@ -119,17 +119,21 @@ export function createLive(server, db) {
 
   // Called by the simulator after each ball has been saved.
   async function publish(ball) {
-    if (!watching(ball.matchId).length) return;
-    // The score goes along with the ball, read once for all viewers.
-    const state = await matchState(db, ball.matchId).catch(() => undefined);
+    // The ball goes out first. Nothing is read from the database before it.
     for (const socket of watching(ball.matchId)) {
       queue(socket, async () => {
         if (ball.seq <= socket.lastSeq) return;
         if (ball.seq > socket.lastSeq + 1) return catchUp(socket);
-        send(socket, { ...ball, type: 'ball', state });
+        send(socket, { ...ball, type: 'ball' });
         socket.lastSeq = ball.seq;
       });
     }
+
+    // The full score follows on the website's chat socket, read once for everyone.
+    const listeners = [...chat.clients].filter((s) => s.matchId === ball.matchId);
+    if (!listeners.length) return;
+    const state = await matchState(db, ball.matchId).catch(() => null);
+    if (state) for (const socket of listeners) send(socket, state);
   }
 
   publish.viewers = (matchId) => watching(matchId).length;
