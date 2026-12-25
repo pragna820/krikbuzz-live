@@ -12,19 +12,19 @@ test('AI failures do not break the app', async () => {
   assert.equal(await askAI(request, async () => { throw new Error('offline (expected in this test)'); }), null);
 });
 
-test('every ball gets a line, AI is used sparingly', async () => {
+test('one AI request gives a remark for every ball, and numbers from AI are refused', async () => {
   const lines = [];
-  let time = 0;
+  let asked = 0;
   const comment = createCommentator(
     { commentary: { create: async ({ data }) => lines.push(data.text) } },
     { viewers: () => 1 },
-    { ask: async () => 'AI line', now: () => time }
+    { ask: async () => { asked += 1; return '{"six":["{batter} clears the ropes!","That makes 99!"]}'; }, now: () => 0 }
   );
-  const six = { id: 'b', batterRuns: 6, isWicket: false, batter: 'A', bowler: 'B', matchId: 'demo' };
+  const six = { id: 'b', seq: 1, batterRuns: 6, isWicket: false, batter: 'A', bowler: 'B', matchId: 'demo' };
+  await comment(six); // the set is still on its way
+  await new Promise((resolve) => setImmediate(resolve));
   await comment(six);
-  await comment(six); // too soon for AI
   await comment({ ...six, batterRuns: 1 });
-  time = 600000;
-  await comment(six);
-  assert.deepEqual(lines, ['AI line', 'B to A: SIX!', 'B to A: 1 run.', 'AI line']);
+  assert.equal(asked, 1);
+  assert.deepEqual(lines, ['B to A: SIX!', 'B to A: SIX! A clears the ropes!', 'B to A: 1 run.']);
 });
