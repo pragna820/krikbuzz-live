@@ -7,7 +7,7 @@ export const TEAMS = {
 };
 const [teamA, teamB] = Object.keys(TEAMS);
 
-export function createSimulator(db, { onBall = () => {}, random = Math.random, interval = 2500 } = {}) {
+export function createSimulator(db, { onBall = () => {}, random = Math.random, interval = 2000 } = {}) {
   let timer = null;
   let busy = false;
 
@@ -94,11 +94,21 @@ export function createSimulator(db, { onBall = () => {}, random = Math.random, i
     get running() {
       return timer !== null;
     },
+    // The next ball is timed from the start of this one, so a slow save never skips a turn.
     start() {
-      timer ??= setInterval(tick, interval);
+      if (timer !== null) return;
+      const next = (wait) => {
+        const mine = setTimeout(async () => {
+          const began = Date.now();
+          await tick();
+          if (timer === mine) next(Math.max(0, interval - (Date.now() - began)));
+        }, wait);
+        timer = mine;
+      };
+      next(interval);
     },
     stop() {
-      clearInterval(timer);
+      clearTimeout(timer);
       timer = null;
     },
   };
