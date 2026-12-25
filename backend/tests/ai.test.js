@@ -18,7 +18,7 @@ test('one AI request gives a remark for every ball, and numbers from AI are refu
   const comment = createCommentator(
     { commentary: { create: async ({ data }) => lines.push(data.text) } },
     { viewers: () => 1 },
-    { ask: async () => { asked += 1; return '{"six":["{batter} clears the ropes!","That makes 99!"]}'; }, now: () => 0 }
+    { ask: async () => { asked += 1; return '{"six":["{batter} clears the ropes!","That makes 99!","Three in succession!"]}'; }, now: () => 0 }
   );
   const six = { id: 'b', seq: 1, batterRuns: 6, isWicket: false, batter: 'A', bowler: 'B', matchId: 'demo' };
   await comment(six); // the set is still on its way

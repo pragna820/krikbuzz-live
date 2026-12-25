@@ -25,7 +25,10 @@ export function kindOf(b) {
 
 const SYSTEM = `You are a lively cricket commentator. Reply with JSON only: an object with the keys ${KINDS.join(', ')}.
 Each key holds 8 different short remarks (at most 12 words) about that kind of ball. "runs" means one to three runs, "dot" means no run.
-Write {batter} and {bowler} where a name goes. No numbers, no scores, no team names, nothing about earlier balls.`;
+Write {batter} and {bowler} where a name goes. No numbers, no scores, no team names, nothing about earlier balls. Never count runs (no "single", "double" or "three"), and do not say where the ball went or how it was played.`;
+
+// One remark is reused on many balls, so it must not count or mention other balls.
+const CLAIMS = /\b(zero|one|two|three|four times|twice|single|double|triple|couple|brace|succession|again|another|consecutive|back.to.back|streak|hat.?trick|fifty|century|over)\b/i;
 
 // Keeps only remarks with no digits and no unknown placeholders.
 export function parseRemarks(reply) {
@@ -34,7 +37,7 @@ export function parseRemarks(reply) {
     const pool = {};
     for (const kind of KINDS) {
       pool[kind] = (Array.isArray(data[kind]) ? data[kind] : []).filter(
-        (line) => typeof line === 'string' && line.length <= 120 && !/\d|[{}]/.test(line.replace(/\{(batter|bowler)\}/g, ''))
+        (line) => typeof line === 'string' && line.length <= 120 && !/\d|[{}]/.test(line.replace(/\{(batter|bowler)\}/g, '')) && !CLAIMS.test(line)
       );
     }
     return Object.values(pool).some((lines) => lines.length) ? pool : null;
