@@ -9,7 +9,7 @@ A real-time cricket match centre: live score, ball-by-ball commentary, run predi
 Sign up with any email to use all pages. The first load can take about a minute because the free server sleeps.
 
 ## Test login
-Fan account: `TEST_EMAIL` / `TEST_PASSWORD`
+Fan account: `testfan@example.com` / `Test@123`
 
 ## Feature status
 | Requirement | Status |
