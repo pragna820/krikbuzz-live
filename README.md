@@ -2,21 +2,24 @@
 
 A real-time cricket match centre: live score, ball-by-ball commentary, run predictions, leaderboard, fan chat and an AI match assistant, built around an automatic demo match (`demo`).
 
+## Live
+- Website: https://krikbuzz-live-sage.vercel.app
+- Backend: https://krikbuzz-live-b3va.onrender.com
+
+Sign up with any email to use all pages. The first load can take about a minute because the free server sleeps.
+
 ## Architecture
-
 ```
-React + Vite + Tailwind  ──REST /api──►  Express  ──Prisma──►  PostgreSQL
-                         ◄──WebSocket──     │
-                                            ├── cricket simulator (a ball every 2.5 s)
-                                            └── Groq AI (commentary, ask, moderation)
+React + Vite + Tailwind  --REST /api-->  Express  --Prisma-->  PostgreSQL
+                         <--WebSocket--     |
+                                            |-- cricket simulator (a ball about every 2 s)
+                                            |-- Groq AI (commentary, summary, ask, moderation)
 ```
-
-Each ball is saved with an increasing `seq`, then sent to viewers. A client that reconnects with `since=seq` receives the missed balls in order before new ones.
+Each ball is saved with an increasing `seq`, then sent to viewers. A client that reconnects with `since=seq` receives the missed balls in order before new ones. More in `ARCHITECTURE.md`.
 
 ## Folders
-
 | Path | What it holds |
-| --- | --- |
+|---|---|
 | `backend/src/routes` | REST endpoints |
 | `backend/src/services` | Scoring, predictions, chat rules, AI |
 | `backend/src/simulator` | The demo match |
@@ -28,32 +31,27 @@ Each ball is saved with an increasing `seq`, then sent to viewers. A client that
 | `frontend/src/hooks` | Live connection with reconnect |
 
 ## Run it on your computer
-
 ```
 cd backend
 npm install
 # copy .env.example to .env and fill it in
 npx prisma generate
-npx prisma db push
+npx prisma migrate deploy
 npm run dev
 ```
-
 In a second terminal:
-
 ```
 cd frontend
 npm install
 npm run dev
 ```
-
 Open http://localhost:5173. Tests: `node --test` inside `backend`.
 
 To make an account an admin: `node --env-file=.env scripts/make-admin.js you@example.com`
 
 ## API
-
 | Method and path | Login |
-| --- | --- |
+|---|---|
 | `GET /api/health` | No |
 | `POST /api/auth/signup`, `POST /api/auth/login` | No |
 | `GET /api/matches` | No |
@@ -71,35 +69,32 @@ Prediction body: `{ "innings": 1, "over": 5, "bucket": "6-10" }` (`0-5`, `6-10` 
 WebSocket: `/ws?matchId=demo&since=seq` (balls), `/ws/chat?matchId=demo` (chat).
 
 ## Database
+User, Match, Innings, Ball, Commentary, Prediction, Score, ChatMessage: see `backend/prisma/schema.prisma`. Batting and bowling figures are worked out from Ball, so they cannot drift from the delivery history.
 
-`User`, `Match`, `Innings`, `Ball`, `Commentary`, `Prediction`, `Score`, `ChatMessage`: see `backend/prisma/schema.prisma`. Batting and bowling figures are worked out from `Ball`, so they cannot drift from the delivery history.
+## AI
+- Commentary: every ball shows facts from the ball data. A remark written by AI is added when available. Remarks are written in batches, not one request per ball.
+- Ask the Match is given stored match data only.
+- Chat messages are checked by AI before they are shown.
+- Scores, points and highlights are calculated by code.
+- Most of the code was written with an AI assistant (Claude). I set up the services, tested features and deployed it.
 
 ## Speed test
+50 viewers on the live backend for 30 seconds: all 50 connected, 15 balls each, no missed or out-of-order balls, worst delay 244 ms.
 
-With the backend running: `node scripts/load-test.js` inside `backend` connects 50 viewers for 30 seconds and reports gaps and delay.
+To repeat it: `node scripts/load-test.js wss://krikbuzz-live-b3va.onrender.com` inside `backend`.
 
 ## Scaling
-
-This runs as one backend instance and has not been tested at large scale. For many users: share balls and chat between instances with Redis Pub/Sub behind a load balancer, pool database connections, cache the score and scorecard instead of reading them for each request, and paginate history. The likely bottlenecks are WebSocket fan-out, database connections and the AI quota.
+This runs as one backend instance and has not been tested at large scale. For many users: share balls and chat between instances with Redis Pub/Sub behind a load balancer, pool database connections, cache the score instead of reading it for each request, and paginate history. The likely bottlenecks are WebSocket fan-out, database connections and the AI quota.
 
 ## Deploy
-
-**Database (Neon):** create a project and copy its connection string.
-
-**Backend (Render, Web Service):** root directory `backend`, build command `npm install && npx prisma generate`, start command `npm start`. Set `DATABASE_URL`, `JWT_SECRET`, `GROQ_API_KEY` and `CLIENT_ORIGIN`.
-
-**Frontend (Vercel):** root directory `frontend`, preset Vite. Set `VITE_API_URL` to the Render address. Then set Render's `CLIENT_ORIGIN` to the Vercel address, with no slash at the end.
+- Database (Neon): create a project and copy its connection string.
+- Backend (Render Web Service): root directory `backend`, build command `npm install && npx prisma generate && npx prisma migrate deploy`, start command `node src/server.js`. Set `DATABASE_URL`, `JWT_SECRET`, `GROQ_API_KEY` and `CLIENT_ORIGIN`.
+- Frontend (Vercel): root directory `frontend`, preset Vite. Set `VITE_API_URL` to the Render address. Then set Render's `CLIENT_ORIGIN` to the Vercel address, with no slash at the end.
 
 Run only one backend against a database, or two simulators will compete.
 
 ## Known limits
-
-- ## Speed test
-50 viewers on the live backend, 30 seconds, run from my computer. Two runs after the last speed change: worst delay 268 ms and 133 ms, no missed or out-of-order balls.
-
-## Known limits
-## Known limits
-- Redis scaling and bonus features are not built.
-- AI writes commentary for only a few balls because of the free plan.
-- When the daily AI limit is used up, chat messages are blocked.
+- The free AI plan has a daily limit. When it is used up, commentary shows facts only, chat messages are blocked and Ask the Match may not answer some questions.
 - The free server sleeps when unused, so the demo match pauses.
+- After 5 wrong passwords, that email cannot log in for 15 minutes.
+- Redis scaling and bonus features are not built.
