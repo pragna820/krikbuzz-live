@@ -15,6 +15,23 @@ PostgreSQL (Neon)
 - `backend/src/services`: scoring, predictions, moderation, commentary, summary.
 - `frontend/src`: pages, components and the live-match hook.
 
+## Data model
+- **User**: name, email, password hash, role (fan or admin).
+- **Match**: teams and the last `seq` used.
+- **Innings**: batting team, runs, wickets, legal balls. Belongs to a match.
+- **Ball**: `seq`, over, batter, bowler, runs, extras, wicket. Belongs to an innings.
+- **Commentary**: one line for a ball.
+- **Prediction**: a fan's run range for one over, and its points.
+- **Score**: a fan's total points.
+- **ChatMessage**: text, fan and match.
+
+## Trade-offs
+- One server: simple and free, but no scaling across instances.
+- Plain `ws`: small, so reconnect and replay are handled by our own code.
+- Batch AI remarks: fits the free limit, but is not written fresh for each ball.
+- Moderation blocks when AI is down: safer, but chat stops.
+- Free hosting: the server sleeps, and the match pauses.
+
 ## Reconnecting
 The client sends the last `seq` it received. The server sends every later ball from the database, in order, before live ones.
 

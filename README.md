@@ -8,6 +8,34 @@ A real-time cricket match centre: live score, ball-by-ball commentary, run predi
 
 Sign up with any email to use all pages. The first load can take about a minute because the free server sleeps.
 
+## Test login
+Fan account: `TEST_EMAIL` / `TEST_PASSWORD`
+
+## Feature status
+| Requirement | Status |
+|---|---|
+| M1 Auth and roles | Done |
+| M2 Live feed and scoreboard | Done |
+| M3 Realtime and reconnect | Done. Live speed test below |
+| M4 Predictions and leaderboard | Done |
+| M5 Fan chat, rate limit, moderation | Done. Chat pauses when the AI limit is used up |
+| M6a AI commentary | Partial: facts on every ball; AI remarks are written in batches and may be missing |
+| M6b Ask the match | Done. One question per 15 seconds; depends on the AI limit |
+| M7 Mobile UI and accessibility | Basics done. Not tested with a screen reader |
+| G1 Redis scaling | Not built |
+| G2 Innings summary | Done |
+| Bonus | Not built |
+
+## AI usage log
+| Where AI helped | What was checked, and what was found |
+|---|---|
+| Claude wrote most of the code and docs | Features tried in the browser and on the live site |
+| Chat moderation | An abusive message once got through; on retry it was blocked |
+| API format | Did not match the brief at first; fixed |
+| Commentary remarks | One claimed "three runs" for a single; counting words are now filtered |
+| Speed | A live test showed delays over 1 second; the ball is now sent before the score is read |
+| Not using AI | Scores, points, leaderboard and highlight numbers are code |
+
 ## Architecture
 ```
 React + Vite + Tailwind  --REST /api-->  Express  --Prisma-->  PostgreSQL
